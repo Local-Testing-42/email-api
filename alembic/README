@@ -1,0 +1,7 @@
+Alembic migrations for ccais-email-platform-api.
+
+From the repo root (with DATABASE_URL set):
+
+  alembic revision --autogenerate -m "describe change"
+  alembic upgrade head
+  alembic current

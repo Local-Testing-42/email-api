@@ -1,0 +1,58 @@
+{
+  "_note": "Canonical, language-agnostic connection-rules spec. SHARED SOURCE OF TRUTH: mirror this file byte-for-byte into the email-api repo (app/engine/connection_spec.json). Both the frontend (connectionRules.ts) and backend (validation.py) interpret it, so there is one place to change port rules. Node types not listed here use `_default` (a plain control-pipeline node with one input and one output). Match descriptors: {\"type\":\"null\"} matches the default/unnamed handle; {\"type\":\"eq\",\"value\":\"in\"}; {\"type\":\"prefix\",\"value\":\"branch-\"}; {\"type\":\"oneOf\",\"values\":[\"body\",\"done\"]}. portType is one of control|model|tool. maxEdges caps how many edges may enter a target handle.",
+  "version": 1,
+  "nodes": {
+    "_default": {
+      "sources": [{ "match": { "type": "null" }, "portType": "control" }],
+      "targets": [{ "match": { "type": "null" }, "portType": "control" }]
+    },
+    "trigger": {
+      "sources": [{ "match": { "type": "null" }, "portType": "control" }],
+      "targets": []
+    },
+    "schedule": {
+      "sources": [{ "match": { "type": "null" }, "portType": "control" }],
+      "targets": []
+    },
+    "embed_rag": {
+      "sources": [{ "match": { "type": "eq", "value": "rag" }, "portType": "control" }],
+      "targets": [{ "match": { "type": "null" }, "portType": "control" }]
+    },
+    "parallel": {
+      "sources": [{ "match": { "type": "prefix", "value": "branch-" }, "portType": "control" }],
+      "targets": [{ "match": { "type": "eq", "value": "in" }, "portType": "control" }]
+    },
+    "join": {
+      "sources": [{ "match": { "type": "eq", "value": "out" }, "portType": "control" }],
+      "targets": [{ "match": { "type": "prefix", "value": "in-" }, "portType": "control", "maxEdges": 1 }]
+    },
+    "loop": {
+      "sources": [{ "match": { "type": "oneOf", "values": ["body", "done"] }, "portType": "control" }],
+      "targets": [{ "match": { "type": "eq", "value": "in" }, "portType": "control" }]
+    },
+    "ai": {
+      "sources": [{ "match": { "type": "eq", "value": "out" }, "portType": "control" }],
+      "targets": [
+        { "match": { "type": "eq", "value": "in" }, "portType": "control" },
+        { "match": { "type": "eq", "value": "model" }, "portType": "model", "maxEdges": 1 },
+        { "match": { "type": "eq", "value": "tools" }, "portType": "tool" }
+      ]
+    },
+    "llm_model": {
+      "sources": [{ "match": { "type": "eq", "value": "model" }, "portType": "model" }],
+      "targets": []
+    },
+    "tool_mailbox_search": {
+      "sources": [{ "match": { "type": "eq", "value": "tools" }, "portType": "tool" }],
+      "targets": []
+    },
+    "tool_get_message": {
+      "sources": [{ "match": { "type": "eq", "value": "tools" }, "portType": "tool" }],
+      "targets": []
+    },
+    "tool_list_folders": {
+      "sources": [{ "match": { "type": "eq", "value": "tools" }, "portType": "tool" }],
+      "targets": []
+    }
+  }
+}
