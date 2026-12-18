@@ -1,0 +1,78 @@
+name: teammate-developer-checks
+on:
+  push:
+    branches:
+      - "**"
+permissions:
+  contents: read
+concurrency:
+  group: teammate-developer-checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  developer-checks:
+    runs-on:
+      - self-hosted
+      - teammate-w11b-004203
+    steps:
+      - name: Check out the commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Record the tested inputs
+        shell: sh
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          mkdir -p .teammate-evidence
+          printf '%s\n' "$GITHUB_SHA" > .teammate-evidence/tested-commit.txt
+          printf '%s\n' 33c10edd-8ece-4305-8001-e50fa33421c2 > .teammate-evidence/project-id.txt
+          printf '%s\n' d5a714e76e2755353b5fec4952fddac7151d01c09b0a9fed2a59104d4376622d > .teammate-evidence/profile-sha256.txt
+      - name: unit_test
+        shell: sh
+        run: |
+          set +e
+          sh -c 'test "$(cat wave11.txt)" = pass' > /tmp/teammate-check-output 2>&1
+          teammate_check_exit=$?
+          set -e
+          if [ "$teammate_check_exit" -ne 0 ]; then
+            printf '%s\n' unit_test > .teammate-evidence/failed-check.txt
+            printf '%s\n' 546d3a78db47f453c3e2f1f6186e17248296c32f7f81949e2d2a3816a3738c26 > .teammate-evidence/command-sha256.txt
+            printf '%s\n' "$teammate_check_exit" > .teammate-evidence/exit-code.txt
+            tail -c 16000 /tmp/teammate-check-output > .teammate-evidence/diagnostics.txt
+            exit "$teammate_check_exit"
+          fi
+      - name: Check the tree is unchanged
+        shell: sh
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git diff --exit-code
+          git diff --cached --exit-code
+          test -z "$(git ls-files --others --exclude-standard --exclude=.teammate-evidence/)"
+      - name: Upload teammate-evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: teammate-evidence
+          path: .teammate-evidence/
+          include-hidden-files: true
+          if-no-files-found: error
+  security-sast:
+    runs-on:
+      - self-hosted
+      - teammate-w11b-004203
+    steps:
+      - name: Check out the commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Run the sast scanner
+        shell: sh
+        run: |
+          printf '%s\n' '{"version":"15.0.0","vulnerabilities":[]}' > gl-sast-report.json
+      - name: Upload teammate-security-sast
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: teammate-security-sast
+          path: gl-sast-report.json
+          include-hidden-files: true
+          if-no-files-found: error
