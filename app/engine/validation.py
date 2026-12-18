@@ -542,6 +542,40 @@ def validate_flow(document: dict[str, Any] | None) -> list[FlowProblem]:
                 )
             )
 
+    # Forward Email nodes missing target recipient address (blocking error).
+    for nid in ctx.ids:
+        t = ctx.type_of.get(nid) or ""
+        if t in ("forward_email", "forward"):
+            cfg = ctx.config_of.get(nid) or {}
+            target = (
+                cfg.get("targetEmail")
+                or cfg.get("to")
+                or cfg.get("target_email")
+                or cfg.get("recipient")
+            )
+            target_str = str(target).strip() if target is not None else ""
+            if not target_str:
+                problems.append(
+                    FlowProblem(
+                        "error",
+                        "incomplete_node",
+                        f"{label(nid)} is missing a target recipient email address.",
+                        [nid],
+                    )
+                )
+            else:
+                from app.engine.nodes.forward import validate_destination_address
+                ok, reason = validate_destination_address(target_str)
+                if not ok:
+                    problems.append(
+                        FlowProblem(
+                            "error",
+                            "invalid_email",
+                            f"{label(nid)} has an invalid target email address: {target_str} ({reason})",
+                            [nid],
+                        )
+                    )
+
     return problems
 
 

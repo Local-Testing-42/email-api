@@ -21,6 +21,7 @@ from app.engine.nodes.classify import run_classify
 from app.engine.nodes.embed_rag import run_embed_rag
 from app.engine.nodes.file_sim import run_file_sim
 from app.engine.nodes.filter import run_filter
+from app.engine.nodes.forward import run_forward_email
 from app.engine.nodes.reply_sim import run_reply_sim
 from app.engine.nodes.schedule_sim import run_schedule_sim
 from app.engine.nodes.summarize import run_summarize
@@ -38,6 +39,8 @@ NODE_RUNNERS: dict[str, NodeRunner] = {
     "summarize": run_summarize,
     "file": run_file_sim,
     "reply": run_reply_sim,
+    "forward_email": run_forward_email,
+    "forward": run_forward_email,
     "embed_rag": run_embed_rag,
     "chat_bot": run_chat_bot,
     "ai": run_ai,

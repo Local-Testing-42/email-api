@@ -8,3 +8,5 @@ python-dotenv>=1.0
 msal>=1.28
 urllib3>=2.2
 beautifulsoup4>=4.12
+pytest>=8.0
+

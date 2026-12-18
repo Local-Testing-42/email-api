@@ -38,3 +38,33 @@ def send_mail_as_me(
         body = resp.data.decode("utf-8", errors="replace")
         raise GraphHttpError(resp.status, body)
     logger.info("Sent mail via Graph /me/sendMail to %s (subject=%r)", recipient, subject)
+
+
+def forward_mail_as_me(
+    client: GraphClient,
+    *,
+    to: str,
+    subject: str,
+    body_text: str,
+    save_to_sent_items: bool = False,
+) -> None:
+    """Forward an email payload from the signed-in service account to ``to``.
+
+    Enforces header injection protections on the recipient and subject.
+    """
+    recipient = (to or "").strip()
+    if not recipient:
+        raise RuntimeError("Recipient email is empty.")
+    if any(c in recipient for c in "\r\n\0"):
+        raise RuntimeError(f"Header injection detected in recipient address: {recipient!r}")
+    if any(c in subject for c in "\r\n\0"):
+        raise RuntimeError(f"Header injection detected in subject: {subject!r}")
+
+    send_mail_as_me(
+        client,
+        to=recipient,
+        subject=subject,
+        body_text=body_text,
+        save_to_sent_items=save_to_sent_items,
+    )
+
