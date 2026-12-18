@@ -96,7 +96,7 @@ class RunContext:
             return {"messages": len(self.messages)}
         if node_type == "filter":
             return {"messages": _msg_summary(self.messages)}
-        if node_type in ("classify", "summarize", "file", "embed_rag"):
+        if node_type in ("classify", "summarize", "file", "embed_rag", "forward", "forward_email"):
             return {"messages": _msg_summary(self.messages)}
         if node_type == "reply":
             return {
@@ -133,8 +133,8 @@ class RunContext:
             return {"classifications": copy.deepcopy(self.classifications)}
         if node_type == "summarize":
             return {"digest": self.digest}
-        if node_type in ("file", "reply"):
-            recent = [a for a in self.actions if a.get("type") in ("file", "reply")]
+        if node_type in ("file", "reply", "forward", "forward_email"):
+            recent = [a for a in self.actions if a.get("type") in ("file", "reply", "forward", "forward_email")]
             return {"actions": recent[-20:]}
         if node_type == "embed_rag":
             return {"rag_index": self.rag_index}
