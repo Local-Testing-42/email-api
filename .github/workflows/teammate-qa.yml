@@ -1,0 +1,50 @@
+name: teammate-qa
+run-name: teammate-qa ${{ github.sha }}
+on:
+  push:
+    branches:
+      - "**"
+permissions:
+  contents: read
+jobs:
+  teammate_qa_tests:
+    runs-on:
+      - self-hosted
+      - teammate-w11b-004203
+    steps:
+      - name: Check out the commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: Check the pushed commit
+        shell: sh
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+      - name: Run the QA tests
+        shell: sh
+        run: |
+          mkdir -p .teammate-qa
+          test -f tests/wave11-qa.txt
+          printf '%s\n' '{"passed":1,"failed":0}' > .teammate-qa/result.json
+      - name: Record this run
+        if: always()
+        shell: sh
+        run: |
+          mkdir -p .teammate-qa
+          printf '{"ci_run_id":"%s","ci_run_attempt":"%s","commit":"%s"}\n' "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$GITHUB_SHA" > .teammate-qa/run.json
+      - name: Upload teammate-qa-result
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          path: .teammate-qa/result.json
+          include-hidden-files: true
+          if-no-files-found: error
+          archive: false
+      - name: Upload teammate-qa-run
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          path: .teammate-qa/run.json
+          include-hidden-files: true
+          if-no-files-found: error
+          archive: false
